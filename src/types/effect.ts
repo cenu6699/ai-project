@@ -13,6 +13,7 @@ export interface EffectDefinition {
     id: string; // e.g., 'halftone'
     name: string; // e.g., 'Halftone'
     description: string;
+    icon: string;
     parameters: EffectParam[];
     // The worker function name to invoke
     workerHandler: string;
