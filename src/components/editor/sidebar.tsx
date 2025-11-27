@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { Loader2, Zap, SprayCan, LucideIcon } from "lucide-react";
+import { Loader2, Zap, SprayCan, Film, Palette, CircleDot, Sun, Square, LucideIcon } from "lucide-react";
 
 interface SidebarProps {
     effects: EffectDefinition[];
@@ -18,6 +18,11 @@ interface SidebarProps {
 const iconMap: Record<string, LucideIcon> = {
     "zap": Zap,
     "spray-can": SprayCan,
+    "film": Film,
+    "palette": Palette,
+    "circle-dot": CircleDot,
+    "sun": Sun,
+    "square": Square,
 };
 
 export function Sidebar({
@@ -118,6 +123,25 @@ export function Sidebar({
                                             min={param.min}
                                             max={param.max}
                                             step={param.step}
+                                        />
+                                    </div>
+                                )}
+                                {param.type === "color" && (
+                                    <div className="flex items-center gap-4">
+                                        <div className="flex-1 flex items-center gap-2">
+                                            <input
+                                                type="color"
+                                                id={param.id}
+                                                value={params[param.id] ?? param.defaultValue}
+                                                onChange={(e) => onParamChange(param.id, e.target.value)}
+                                                className="h-10 w-full cursor-pointer rounded-md border border-input bg-background p-1"
+                                            />
+                                        </div>
+                                        <Input
+                                            type="text"
+                                            value={params[param.id] ?? param.defaultValue}
+                                            onChange={(e) => onParamChange(param.id, e.target.value)}
+                                            className="w-24 h-10 font-mono text-xs"
                                         />
                                     </div>
                                 )}

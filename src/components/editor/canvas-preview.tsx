@@ -13,6 +13,7 @@ interface CanvasPreviewProps {
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CheckerboardBackground } from "@/components/editor/checkerboard";
+import { CanvasToolbar } from "@/components/editor/canvas-toolbar";
 import { cn } from "@/lib/utils";
 
 export function CanvasPreview({ file, effectId, params, onProcessingChange }: CanvasPreviewProps) {
@@ -20,7 +21,8 @@ export function CanvasPreview({ file, effectId, params, onProcessingChange }: Ca
     const [originalImageData, setOriginalImageData] = useState<ImageData | null>(null);
     const [processedImageData, setProcessedImageData] = useState<ImageData | null>(null);
     const [isComparing, setIsComparing] = useState(false);
-    const { processImage, isProcessing, error } = useImageProcessor();
+    const [isExporting, setIsExporting] = useState(false);
+    const { processImage, processImageHighRes, isProcessing, error } = useImageProcessor();
 
     // Notify parent about processing state
     useEffect(() => {
@@ -84,6 +86,48 @@ export function CanvasPreview({ file, effectId, params, onProcessingChange }: Ca
         }
     }, [isComparing, originalImageData, processedImageData]);
 
+    const handleExport = async (type: 'download' | 'copy') => {
+        if (!originalImageData) return;
+
+        try {
+            setIsExporting(true);
+            // Process high-res
+            const result = await processImageHighRes(originalImageData, effectId, params);
+
+            // Create temp canvas to get blob
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = result.width;
+            tempCanvas.height = result.height;
+            const ctx = tempCanvas.getContext('2d');
+            if (!ctx) throw new Error('Failed to create temp context');
+            ctx.putImageData(result, 0, 0);
+
+            tempCanvas.toBlob(async (blob) => {
+                if (!blob) throw new Error('Failed to create blob');
+
+                if (type === 'download') {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `vibe_export_${Date.now()}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } else {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({ 'image/png': blob })
+                    ]);
+                }
+                setIsExporting(false);
+            }, 'image/png');
+
+        } catch (err) {
+            console.error("Export failed:", err);
+            setIsExporting(false);
+        }
+    };
+
     if (!file) {
         return (
             <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -101,6 +145,13 @@ export function CanvasPreview({ file, effectId, params, onProcessingChange }: Ca
                     className="relative max-w-full max-h-[80vh] object-contain"
                 />
             </div>
+
+            {/* Toolbar */}
+            <CanvasToolbar
+                onDownload={() => handleExport('download')}
+                onCopy={() => handleExport('copy')}
+                isExporting={isExporting}
+            />
 
             {/* Compare Button */}
             <div className="absolute top-6 right-6 z-10">
